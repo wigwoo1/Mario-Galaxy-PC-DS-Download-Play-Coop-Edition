@@ -3,6 +3,7 @@
 #include "JSystem/JAudio2/JAIAudience.hpp"
 #include "JSystem/JAudio2/JAIStream.hpp"
 #include "JSystem/JAudio2/JASGlobal.hpp"
+#include <Native/PendingBgm.hpp>
 
 class JAIStreamAramMgr;
 struct JAIStreamDataMgr;
@@ -10,6 +11,7 @@ struct JAIStreamDataMgr;
 class JAIStreamMgr : public JASGlobalInstance< JAIStreamMgr > {
 public:
     JAIStreamMgr(bool setInstance);
+    ~JAIStreamMgr() { Native::cancelPendingBgmStarts(this); }
     bool startSound(JAISoundID id, JAISoundHandle* handle, const TVec3f* posPtr);
     void freeDeadStream_();
     void calc();
@@ -42,6 +44,7 @@ public:
     void setStreamDataMgr(JAIStreamDataMgr* streamDataMgr) {
         streamDataMgr_ = streamDataMgr;
     }
+    JAIStreamDataMgr* getStreamDataMgr() const { return streamDataMgr_; }
 
     void setStreamAramMgr(JAIStreamAramMgr* streamDataMgr) {
         mStreamAramMgr = streamDataMgr;

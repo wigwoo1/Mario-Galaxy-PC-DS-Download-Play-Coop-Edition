@@ -3,6 +3,7 @@
 #include "Game/AudioLib/AudBgmRhythmStrategy.hpp"
 #include "Game/AudioLib/AudTrackController.hpp"
 #include <JSystem/JAudio2/JAISound.hpp>
+#include <Native/PendingBgm.hpp>
 
 class JAISoundID;
 class AudBgmVolumeController;
@@ -70,6 +71,8 @@ public:
     }
 
     virtual void pause(bool pause) {
+        auto pending=Native::pendingStreamBgm().find(this);
+        if(pending!=Native::pendingStreamBgm().end()) pending->second.paused=pause;
         if (mHandle.isSoundAttached()) {
             mHandle->pause(pause);
         }
@@ -80,7 +83,7 @@ public:
             return mHandle->isStopping();
         }
 
-        return true;
+        return !Native::hasPendingBgm(this);
     }
 
     virtual bool isPaused() const {
@@ -88,7 +91,8 @@ public:
             return mHandle->isPaused();
         }
 
-        return false;
+        auto pending=Native::pendingStreamBgm().find(this);
+        return pending!=Native::pendingStreamBgm().end()&&pending->second.paused;
     }
 
     virtual JAISoundID getSoundID() const {

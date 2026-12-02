@@ -4,13 +4,13 @@ Experimental Windows x64 native port based on [SMGCommunity/Petari](https://gith
 
 ## Current state
 
-The November 4 source now includes scoped passing checks for audio lifetimes, real coin/prologue routing, original BGM_MISS loading, section allocation and complete sound-catalog initialization. The latest completed DLL-only link is hash-verified; no matching new launcher package is available. Newer AudSystem construction/ownership source is unfinished: construction checks succeed, but shutdown still crashes. The completed DLL does not validate all current edits.
+December 2 source includes pending stream-music recovery, with verified cancellation, lock/unlock, pause, queued-track and reset/resume component checks. The final DLL-only integration passed; no newer matching verified launcher package is available. Full-game audio and opening-camera retesting remain pending the existing launcher security review.
 
-**Not playable.** The last full-game run captured a partial Star Festival view before a camera-animation crash. Complete stage rendering, reliable player control, campaign completion and full audio/visual fidelity remain unverified. The separate held launcher remains excluded pending legitimate security review.
+**Not playable.** Historical native Star Festival imagery exists, but a complete stage frame, reliable player control, campaign completion and full audio/visual fidelity remain unverified. Settings, HD textures/HUD, co-op and browser Download Play remain planned work.
 
-Development was active and remains active; publication did not resume it, change goal status or run development tests. Rough overall progress remains about 3%, a planning estimate rather than a measured counter; verified playable completion remains 0%.
+Native development remains paused; publication did not resume it. Rough progress is about 3%, an unmeasured planning estimate; verified playable completion remains 0%.
 
-See [current status](docs/STATUS.md), [latest verification and limits](docs/verification/2026-11-04-router-music-catalog.md), [daily publication check](docs/DAILY-STATUS.md) and [native progress](native/PROGRESS.md). Earlier dated evidence remains historical.
+See [current status](docs/STATUS.md), [verification and limits](docs/verification/2026-12-02-pending-bgm.md), [daily check](docs/DAILY-STATUS.md) and [audio roadmap](native/AUDIO-DSP-ROADMAP.md). Older native progress entries are historical.
 
 ## Download existing diagnostic builds
 

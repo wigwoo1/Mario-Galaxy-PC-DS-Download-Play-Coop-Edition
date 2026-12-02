@@ -2,6 +2,7 @@
 #include "Game/AudioLib/AudBgm.hpp"
 #include "Game/AudioLib/AudBgmKeeper.hpp"
 #include <JSystem/JAudio2/JAISound.hpp>
+#include <Native/PendingBgm.hpp>
 
 AudBgmMgr::AudBgmMgr() : _8FC(false) {
     for (int idx = 0; idx < 2; idx++) {
@@ -22,7 +23,13 @@ void AudBgmMgr::movement() {
         }
         mVolumeController[idx].update();
         if (mBgm[idx] != nullptr) {
+            const bool wasPending = Native::hasPendingBgm(mBgm[idx]);
             mBgm[idx]->movement();
+            if (wasPending && mBgm[idx]->isSoundAttached()) {
+                mLastBGM[idx] = mCurrentBGM[idx];
+                mCurrentBGM[idx] = mBgm[idx]->getSoundID();
+                sendToRhythmSystem(idx);
+            }
         }
         startNextBgmWhenStopping(idx);
         releaseStoppingBgm(idx);
@@ -56,7 +63,7 @@ JAISoundHandle* AudBgmMgr::start(s32 bgmIndex, u32 soundID, bool lock) {
         handle = mBgm[bgmIndex]->start(soundID & 0xFEFEFFFF, lock);
     }
 
-    if (handle != nullptr) {
+    if (handle != nullptr && handle->isSoundAttached()) {
         mLastBGM[bgmIndex] = mCurrentBGM[bgmIndex];
         sendToRhythmSystem(bgmIndex);
         mCurrentBGM[bgmIndex] = soundID;
@@ -150,6 +157,7 @@ void AudBgmMgr::releaseStoppingBgm(s32 bgmIndex) {
     if (mBgm[bgmIndex] == nullptr) {
         return;
     }
+    if (Native::hasPendingBgm(mBgm[bgmIndex])) return;
 
     JAISoundHandle* handle = mBgm[bgmIndex]->getHandle();
     if (handle == nullptr) {

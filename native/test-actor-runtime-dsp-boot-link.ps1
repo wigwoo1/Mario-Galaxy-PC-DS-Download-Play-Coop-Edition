@@ -19,6 +19,7 @@ if(!$ResponsePath -or !(Test-Path -LiteralPath $ResponsePath)){throw 'Pass a com
 # spending time compiling. This script's generated response is not valid input.
 $inputResponse=Get-Content -LiteralPath $ResponsePath -Raw
 $soundIdRefreshUnits=@(
+ @{Unit='AudBgmMgr';Source=(Join-Path $root 'Petari\src\Game\AudioLib\AudBgmMgr.cpp')},
  @{Unit='AudBgm';Source=(Join-Path $root 'Petari\src\Game\AudioLib\AudBgm.cpp')},
  @{Unit='AudBgmSetting';Source=(Join-Path $native 'src\generated\AudBgmSetting.cpp')},
  @{Unit='AudSeStrategy';Source=(Join-Path $root 'Petari\src\Game\AudioLib\AudSeStrategy.cpp')},

@@ -58,6 +58,9 @@
 
 #include <JSystem/JAudio2/JAUAudioArcLoader.hpp>
 #include <Game/AudioLib/AudSystem.hpp>
+#include <Game/AudioLib/AudWrap.hpp>
+#include <Game/AudioLib/AudSoundId.hpp>
+#include <Native/PendingBgm.hpp>
 #include <Game/AudioLib/AudSceneMgr.hpp>
 #include <Game/AudioLib/AudSeStrategy.hpp>
 #include <JSystem/JAudio2/JAISoundStarter.hpp>
@@ -77,6 +80,10 @@
 #include <Game/Speaker/SpkSpeakerCtrl.hpp>
 #include <JSystem/JAudio2/JAUStreamDataMgr.hpp>
 #include <JSystem/JAudio2/JASBasicWaveBank.hpp>
+
+// The game provider writes to the launcher trace; this standalone fixture
+// preserves the same diagnostic events in its captured stdout.
+extern "C" void galaxyNativeBootTrace(const char* line){std::puts(line);}
 
 namespace {
 std::atomic<bool> playbackReady{false},tailDrainRequested{false},tailsRetired{false};
@@ -364,6 +371,153 @@ void run(const char* path,bool preloaded){
   ++cycles;
   std::printf("PASS main-thread natural coin cycle%u: actual AudSystem framework; sound/strategy/child pools restored; elapsedMs=%llu\n",cycles,static_cast<unsigned long long>(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now()-cycleStart).count()));
  }
+ // Exercise the same public route used by stage/cutscene code. Keep this
+ // separate from the SE cycles above so a BGM stream cannot mask their results.
+ constexpr u32 prologueStreamId=STM_PROLOGUE_01;
+ assert(prologueStreamId==0x0200001f&&!std::strcmp(names->getName(JAISoundID(prologueStreamId)),"STM_PROLOGUE_01"));
+ // Match the IDs present in the later full-game trace. Replacements use the
+ // original BGM keeper and asynchronous stream stop; no manual release here.
+ for(u32 id:{u32(STM_TITLE),u32(STM_FILE_SELECT),u32(STM_PROLOGUE_05),u32(STM_PROLOGUE_01)}){
+  const auto beforePcm=nonzeroSamples.load();
+  auto* handle=AudWrap::startStageBgm(id,false);
+  assert(handle&&handle->isSoundAttached());
+  const auto until=std::chrono::steady_clock::now()+std::chrono::seconds(10);
+  unsigned frames=0;bool prepared=false;
+  while((!prepared||frames<30||nonzeroSamples.load()==beforePcm||system->getStreamMgr().getNumActiveStreams()!=1)&&std::chrono::steady_clock::now()<until){
+   VIWaitForRetrace();system->frameWork();++frames;
+   assert(handle->isSoundAttached());
+   prepared=prepared||AudWrap::getStageBgm()->isPreparedPlay();
+  }
+  assert(prepared&&frames>=30&&nonzeroSamples.load()>beforePcm);
+  assert(system->getStreamMgr().getNumActiveStreams()==1&&JAIStream::memPool_.getFreeMemCount()==2);
+  std::printf("PASS traced startup BGM replacement id=%08x frames=%u PCM=%u prior streams retired\n",id,frames,nonzeroSamples.load()-beforePcm);
+ }
+ AudWrap::getStageBgm()->stop(0);
+ const auto replacementStopDeadline=std::chrono::steady_clock::now()+std::chrono::seconds(10);
+ while((AudWrap::getStageBgm()||system->getStreamMgr().isActive())&&std::chrono::steady_clock::now()<replacementStopDeadline){VIWaitForRetrace();system->frameWork();}
+ assert(!AudWrap::getStageBgm()&&!system->getStreamMgr().isActive());
+ assert(JAIStream::memPool_.getFreeMemCount()==3);
+ // Reproduce allocation failure through the full BGM wrapper, with the same
+ // game-provider call site. Reserved entries are never prepared or played.
+ std::array<JAIStream*,3> reservedStreams{};
+ auto& streamManager=system->getStreamMgr();
+ for(auto& stream:reservedStreams){stream=streamManager.newStream_();assert(stream);}
+ assert(JAIStream::memPool_.getFreeMemCount()==0&&streamManager.getNumActiveStreams()==3);
+ auto* rejectedBgm=AudWrap::startStageBgm(prologueStreamId,false);
+ assert(rejectedBgm&&!rejectedBgm->isSoundAttached());
+ assert(JAIStream::memPool_.getFreeMemCount()==0&&streamManager.getNumActiveStreams()==3);
+ assert(Native::hasPendingBgm(AudWrap::getStageBgm()));
+ auto* newerPending=AudWrap::startStageBgm(STM_PROLOGUE_02,true);
+ assert(newerPending&&!newerPending->isSoundAttached());
+ assert(Native::pendingStreamBgm().at(AudWrap::getStageBgm()).id==STM_PROLOGUE_02);
+ assert(Native::pendingStreamBgm().at(AudWrap::getStageBgm()).lock);
+ AudWrap::getStageBgm()->stop(0);
+ assert(!Native::hasPendingBgm(AudWrap::getStageBgm()));
+ AudWrap::startStageBgm(prologueStreamId,false);
+ system->stop(0);
+ assert(!Native::hasPendingBgm(AudWrap::getStageBgm()));
+ AudWrap::getBgmMgr()->releaseStoppingBgm(AudBgmMgr::BgmType_Stage);
+ assert(!AudWrap::getStageBgm());
+ for(auto* stream:reservedStreams){assert(streamManager.getStreamList()->remove(stream));delete stream;}
+ assert(JAIStream::memPool_.getFreeMemCount()==3&&!streamManager.isActive());
+ for(unsigned i=0;i<4;++i){VIWaitForRetrace();system->frameWork();}
+ assert(!AudWrap::getStageBgm()&&!streamManager.isActive());
+ std::puts("PASS full game-facing prologue route rejects exhausted pool without construction crash; BGM keeper and three reserved slots recover before retry");
+ const auto bgmPcmStart=nonzeroSamples.load();
+ auto* stageBgmHandle=AudWrap::startStageBgm(prologueStreamId,false);
+ assert(stageBgmHandle&&AudWrap::getStageBgm()&&AudWrap::getStageBgm()->getHandle()==stageBgmHandle);
+ assert(AudWrap::getBgmMgr()->mCurrentBGM[AudBgmMgr::BgmType_Stage]==prologueStreamId);
+ assert(stageBgmHandle->isSoundAttached()&&stageBgmHandle->getSound()->asStream()&&JAIStream::memPool_.getFreeMemCount()==2);
+ std::puts("PASS game-facing AudWrap::startStageBgm routes prologue ID through initialized BGM manager into a real stream slot");
+ const auto bgmPlayDeadline=std::chrono::steady_clock::now()+std::chrono::seconds(10);
+ unsigned bgmFrames=0;bool bgmPrepared=false;
+ while((!bgmPrepared||bgmFrames<120||nonzeroSamples.load()==bgmPcmStart)&&std::chrono::steady_clock::now()<bgmPlayDeadline){
+  VIWaitForRetrace();system->frameWork();++bgmFrames;
+  assert(stageBgmHandle->isSoundAttached());
+  bgmPrepared=bgmPrepared||AudWrap::getStageBgm()->isPreparedPlay();
+ }
+ assert(bgmPrepared&&bgmFrames>=120&&nonzeroSamples.load()>bgmPcmStart);
+ std::printf("PASS prologue stream prepares and produces PCM through normal framework: frames=%u nonzero=%u\n",bgmFrames,nonzeroSamples.load()-bgmPcmStart);
+ AudWrap::getStageBgm()->stop(0);
+ const auto bgmStopDeadline=std::chrono::steady_clock::now()+std::chrono::seconds(10);
+ // stop(0) detaches the handle immediately; the asynchronous stream stop
+ // callback must finish before the manager can return its pool slot.
+ while((stageBgmHandle->isSoundAttached()||AudWrap::getStageBgm()!=nullptr||JAIStream::memPool_.getFreeMemCount()!=3)&&std::chrono::steady_clock::now()<bgmStopDeadline){
+  VIWaitForRetrace();system->frameWork();
+ }
+ std::printf("BGM STOP state: attached=%u stage=%p freeStreams=%u active=%u\n",unsigned(stageBgmHandle->isSoundAttached()),AudWrap::getStageBgm(),JAIStream::memPool_.getFreeMemCount(),system->getNumActiveSounds());
+ if(stageBgmHandle->isSoundAttached()){
+  auto* stream=stageBgmHandle->getSound()->asStream();
+  std::printf("BGM STOP stream: prepare=%d stopped=%u callbackStopped=%u dead=%u stopping=%u\n",stream->mPrepareState,unsigned(stream->mIsStreamStopped),unsigned(stream->mIsStreamStarted),unsigned(stream->isDead()),unsigned(stream->isStopping()));
+ }
+ assert(!stageBgmHandle->isSoundAttached()&&AudWrap::getStageBgm()==nullptr&&JAIStream::memPool_.getFreeMemCount()==3);
+ std::puts("PASS game-facing prologue stream stop releases BGM keeper and restores all three stream slots");
+ // Same authored IDs with no framework update between requests. This models
+ // replacement requests outrunning asynchronous retirement, without reserving
+ // pool entries by hand. The final desired BGM must eventually become audible.
+ const auto rapidPcmStart=nonzeroSamples.load();
+ JAISoundHandle* rapidHandle=nullptr;
+ for(u32 id:{u32(STM_TITLE),u32(STM_FILE_SELECT),u32(STM_PROLOGUE_05),u32(STM_PROLOGUE_01)}){
+  rapidHandle=AudWrap::startStageBgm(id,false);assert(rapidHandle);
+ }
+ const auto rapidDeadline=std::chrono::steady_clock::now()+std::chrono::seconds(5);
+ bool rapidRecovered=false;
+ while(!rapidRecovered&&std::chrono::steady_clock::now()<rapidDeadline){
+  VIWaitForRetrace();system->frameWork();
+  rapidRecovered=AudWrap::getStageBgm()&&rapidHandle->isSoundAttached()&&AudWrap::getStageBgm()->isPreparedPlay()&&nonzeroSamples.load()>rapidPcmStart;
+ }
+ std::printf("RAPID REPLACEMENT final: recovered=%u stage=%p handleAttached=%u free=%u active=%d current=%08x next=%08x\n",unsigned(rapidRecovered),AudWrap::getStageBgm(),unsigned(rapidHandle->isSoundAttached()),JAIStream::memPool_.getFreeMemCount(),system->getStreamMgr().getNumActiveStreams(),AudWrap::getBgmMgr()->mCurrentBGM[0],AudWrap::getBgmMgr()->mNextBGM[0]);
+ assert(rapidRecovered);
+ assert(u32(rapidHandle->getSound()->getID())==prologueStreamId);
+ AudWrap::getStageBgm()->stop(0);
+ const auto rapidStopDeadline=std::chrono::steady_clock::now()+std::chrono::seconds(5);
+ while((AudWrap::getStageBgm()||streamManager.isActive())&&std::chrono::steady_clock::now()<rapidStopDeadline){VIWaitForRetrace();system->frameWork();}
+ assert(!AudWrap::getStageBgm()&&!streamManager.isActive());
+ // A locked request must retain its preparation lock while awaiting a slot.
+ for(u32 id:{u32(STM_TITLE),u32(STM_FILE_SELECT),u32(STM_PROLOGUE_05)})assert(AudWrap::startStageBgm(id,false));
+ auto* lockedHandle=AudWrap::startStageBgm(prologueStreamId,true);
+ assert(lockedHandle&&!lockedHandle->isSoundAttached()&&Native::hasPendingBgm(AudWrap::getStageBgm()));
+ const auto lockedDeadline=std::chrono::steady_clock::now()+std::chrono::seconds(5);
+ while((!lockedHandle->isSoundAttached()||!AudWrap::getStageBgm()->isPreparedPlay())&&std::chrono::steady_clock::now()<lockedDeadline){VIWaitForRetrace();system->frameWork();}
+ assert(lockedHandle->isSoundAttached()&&lockedHandle->getSound()->mStatus.getState()==JAISoundStatus_::State_LOCK_READY);
+ const auto lockedPcm=nonzeroSamples.load();
+ for(unsigned i=0;i<10;++i){VIWaitForRetrace();system->frameWork();}
+ assert(nonzeroSamples.load()==lockedPcm);
+ AudWrap::getStageBgm()->playAfterPrepared();
+ while(nonzeroSamples.load()==lockedPcm&&std::chrono::steady_clock::now()<lockedDeadline){VIWaitForRetrace();system->frameWork();}
+ assert(nonzeroSamples.load()>lockedPcm);
+ AudWrap::getStageBgm()->stop(0);
+ const auto lockedStopDeadline=std::chrono::steady_clock::now()+std::chrono::seconds(5);
+ while((AudWrap::getStageBgm()||streamManager.isActive())&&std::chrono::steady_clock::now()<lockedStopDeadline){VIWaitForRetrace();system->frameWork();}
+ assert(!AudWrap::getStageBgm()&&!streamManager.isActive()&&JAIStream::memPool_.getFreeMemCount()==3);
+ assert(Native::pendingStreamBgm().empty());
+ std::puts("PASS pending BGM cancellation, rapid latest request recovery and deferred preparation lock/unlock");
+ // Queue a following song while the current request awaits a pool slot.
+ for(u32 id:{u32(STM_TITLE),u32(STM_FILE_SELECT),u32(STM_PROLOGUE_05)})assert(AudWrap::startStageBgm(id,false));
+ auto* pausedPending=AudWrap::startStageBgm(prologueStreamId,false);
+ assert(pausedPending&&!pausedPending->isSoundAttached());
+ AudWrap::getStageBgm()->pause(true);
+ assert(AudWrap::getStageBgm()->isPaused()&&!AudWrap::getStageBgm()->isStopping());
+ AudWrap::getBgmMgr()->setNextBGM(AudBgmMgr::BgmType_Stage,STM_PROLOGUE_02);
+ const auto pausedDeadline=std::chrono::steady_clock::now()+std::chrono::seconds(5);
+ while((!pausedPending->isSoundAttached()||!AudWrap::getStageBgm()->isPreparedPlay())&&std::chrono::steady_clock::now()<pausedDeadline){VIWaitForRetrace();system->frameWork();}
+ assert(pausedPending->isSoundAttached()&&u32(pausedPending->getSound()->getID())==prologueStreamId&&pausedPending->getSound()->isPaused());
+ assert(AudWrap::getBgmMgr()->mNextBGM[0]==STM_PROLOGUE_02);
+ const auto pausedPcm=nonzeroSamples.load();
+ for(unsigned i=0;i<10;++i){VIWaitForRetrace();system->frameWork();}
+ assert(nonzeroSamples.load()==pausedPcm);
+ AudWrap::getStageBgm()->pause(false);
+ while(nonzeroSamples.load()==pausedPcm&&std::chrono::steady_clock::now()<pausedDeadline){VIWaitForRetrace();system->frameWork();}
+ assert(nonzeroSamples.load()>pausedPcm);
+ AudWrap::getStageBgm()->stop(0);
+ const auto queuedDeadline=std::chrono::steady_clock::now()+std::chrono::seconds(5);
+ while((!AudWrap::getStageBgm()||!AudWrap::getStageBgm()->isPreparedPlay())&&std::chrono::steady_clock::now()<queuedDeadline){VIWaitForRetrace();system->frameWork();}
+ assert(AudWrap::getStageBgm()&&u32(AudWrap::getStageBgm()->getHandle()->getSound()->getID())==STM_PROLOGUE_02);
+ assert(AudWrap::getBgmMgr()->mNextBGM[0]==0xffffffffu);
+ AudWrap::getStageBgm()->stop(0);
+ while((AudWrap::getStageBgm()||streamManager.isActive())&&std::chrono::steady_clock::now()<queuedDeadline){VIWaitForRetrace();system->frameWork();}
+ assert(!AudWrap::getStageBgm()&&!streamManager.isActive()&&Native::pendingStreamBgm().empty());
+ std::puts("PASS pending pause survives attachment; queued next BGM waits for actual stop");
  std::printf("MAIN THREAD playback: cycles=%u mainFrames=%u retraces=%u subframes=%u DAC=%u nonzero=%u\n",cycles,mainFrames,VIGetRetraceCount(),subframes.load(),dacChunks.load(),nonzeroSamples.load());
  assert(cycles==3&&mainFrames>60&&subframes.load()>0&&delayVerified);
  const auto tailStart=std::chrono::steady_clock::now();const auto tailDeadline=tailStart+std::chrono::seconds(15);const auto tailFramesStart=mainFrames;
@@ -373,6 +527,34 @@ void run(const char* path,bool preloaded){
   assert(std::chrono::steady_clock::now()<tailDeadline);
  }
  std::printf("PASS natural release tails retire before worker stop: mainFrames=%u elapsedMs=%llu; all64DSP/72parent/200track/1extra slots return\n",mainFrames-tailFramesStart,static_cast<unsigned long long>(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now()-tailStart).count()));
+ // Reset must cancel an unattached request before normal playback resumes.
+ tailDrainRequested.store(false,std::memory_order_release);
+ for(auto& stream:reservedStreams){stream=streamManager.newStream_();assert(stream);}
+ auto* resetPending=AudWrap::startStageBgm(prologueStreamId,true);
+ assert(resetPending&&!resetPending->isSoundAttached()&&Native::hasPendingBgm(AudWrap::getStageBgm()));
+ system->resetAudio(0,false);
+ assert(system->mIsReset&&Native::pendingStreamBgm().empty());
+ AudWrap::getBgmMgr()->releaseStoppingBgm(0);
+ for(auto* stream:reservedStreams){assert(streamManager.getStreamList()->remove(stream));delete stream;}
+ const auto resetDeadline=std::chrono::steady_clock::now()+std::chrono::seconds(5);
+ while(!system->hasReset()&&std::chrono::steady_clock::now()<resetDeadline){VIWaitForRetrace();system->frameWork();}
+ assert(system->hasReset()&&!AudWrap::getStageBgm()&&!streamManager.isActive());
+ system->resumeReset();
+ for(unsigned i=0;i<10;++i){VIWaitForRetrace();system->frameWork();}
+ assert(!system->mIsReset&&!AudWrap::getStageBgm()&&!streamManager.isActive());
+ const auto resumedPcm=nonzeroSamples.load();
+ auto* resumedHandle=AudWrap::startStageBgm(prologueStreamId,false);
+ const auto resumedDeadline=std::chrono::steady_clock::now()+std::chrono::seconds(5);
+ while(nonzeroSamples.load()==resumedPcm&&std::chrono::steady_clock::now()<resumedDeadline){VIWaitForRetrace();system->frameWork();}
+ assert(resumedHandle&&resumedHandle->isSoundAttached()&&nonzeroSamples.load()>resumedPcm);
+ AudWrap::getStageBgm()->stop(0);
+ while((AudWrap::getStageBgm()||streamManager.isActive())&&std::chrono::steady_clock::now()<resumedDeadline){VIWaitForRetrace();system->frameWork();}
+ assert(!AudWrap::getStageBgm()&&!streamManager.isActive()&&Native::pendingStreamBgm().empty());
+ tailsRetired.store(false,std::memory_order_release);tailDrainRequested.store(true,std::memory_order_release);
+ const auto resumedTailDeadline=std::chrono::steady_clock::now()+std::chrono::seconds(15);
+ while(!tailsRetired.load(std::memory_order_acquire)&&std::chrono::steady_clock::now()<resumedTailDeadline){VIWaitForRetrace();system->frameWork();}
+ assert(tailsRetired.load(std::memory_order_acquire));
+ std::puts("PASS real audio reset cancels pending locked BGM without resurrection; fresh post-reset request emits PCM and retires cleanly");
  const auto playbackStopDeadline=std::chrono::steady_clock::now()+std::chrono::seconds(5);
  audioWorker->stop();while(!OSIsThreadTerminated(audioWorker->getThreadRecord())&&std::chrono::steady_clock::now()<playbackStopDeadline)std::this_thread::yield();assert(OSIsThreadTerminated(audioWorker->getThreadRecord())&&!nativeDspAudioRuntimeActive());audioWorker->~JASAudioThread();JKRHeap::free(audioWorker,dram);
  assert(!requestedCoin.isSoundAttached()&&system->getNumActiveSounds()==0&&JASTrack::sTrackList.mTracks.size()==0);

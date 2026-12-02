@@ -19,8 +19,8 @@ if($DiagnosticPool){
 #include <cstdio>
 extern "C" void galaxyNativeBootTrace(const char*);
 static void traceStreamPool(const char* event,JAIStreamMgr* manager,u32 id,JAIStream* stream){
-    char line[320];auto& pool=JAIStream::memPool_;
-    std::snprintf(line,sizeof(line),"Stream pool event=%s manager=%p request=%08X stream=%p free=%u total=%u active=%d",event,static_cast<void*>(manager),unsigned(id),static_cast<void*>(stream),unsigned(pool.getFreeMemCount()),unsigned(pool.getTotalMemCount()),manager->getNumActiveStreams());
+    char line[448];auto& pool=JAIStream::memPool_;
+    std::snprintf(line,sizeof(line),"Stream pool event=%s manager=%p request=%08X stream=%p pool=%p head=%p objectBytes=%zu free=%u total=%u peak=%u active=%d",event,static_cast<void*>(manager),unsigned(id),static_cast<void*>(stream),static_cast<void*>(&pool),pool._0,sizeof(JAIStream),unsigned(pool.getFreeMemCount()),unsigned(pool.getTotalMemCount()),unsigned(pool.getUsedMemCount()),manager->getNumActiveStreams());
     galaxyNativeBootTrace(line);
     for(auto* link=manager->getStreamList()->getFirst();link;link=link->getNext()){
         auto* current=link->getObject();
@@ -30,7 +30,7 @@ static void traceStreamPool(const char* event,JAIStreamMgr* manager,u32 id,JAISt
 }
 '@
  foreach($spec in @(
-  @('    JAIStream* stream = newStream_();',('    traceStreamPool("request",this,u32(id),nullptr);'+"`n"+'    JAIStream* stream = newStream_();'+"`n"+'    if(!stream)traceStreamPool("exhausted",this,u32(id),nullptr);')),
+  @('    JAIStream* stream = newStream_();',('    traceStreamPool("request",this,u32(id),nullptr);'+"`n"+'    JAIStream* stream = newStream_();'+"`n"+'    if(!stream)traceStreamPool("allocation-null",this,u32(id),nullptr);')),
   @('    stream->JAIStreamMgr_startID_(id, streamFileEntry, posPtr, mAudience, category);',('    stream->JAIStreamMgr_startID_(id, streamFileEntry, posPtr, mAudience, category);'+"`n"+'    traceStreamPool("started",this,u32(id),stream);')),
   @('        if (stream->isDead()) {',('        if (stream->isDead()) {'+"`n"+'            traceStreamPool("release",this,u32(stream->getID()),stream);')),
   @('            delete stream;',('            delete stream;'+"`n"+'            traceStreamPool("released",this,0,nullptr);'))

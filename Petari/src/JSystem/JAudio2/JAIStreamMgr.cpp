@@ -74,6 +74,7 @@ void JAIStreamMgr::calc() {
 }
 
 void JAIStreamMgr::stop() {
+    Native::cancelPendingBgmStarts(this);
     JSULink< JAIStream >* i;
     for (i = mStreamList.getFirst(); i != nullptr; i = i->getNext()) {
         i->getObject()->stop();
@@ -81,6 +82,7 @@ void JAIStreamMgr::stop() {
 }
 
 void JAIStreamMgr::stop(u32 fadeTime) {
+    Native::cancelPendingBgmStarts(this);
     JSULink< JAIStream >* i;
     for (i = mStreamList.getFirst(); i != nullptr; i = i->getNext()) {
         i->getObject()->stop(fadeTime);
@@ -88,6 +90,7 @@ void JAIStreamMgr::stop(u32 fadeTime) {
 }
 
 void JAIStreamMgr::stopSoundID(JAISoundID id) {
+    Native::cancelPendingBgmStarts(this, u32(id));
     JSULink< JAIStream >* i;
     for (i = mStreamList.getFirst(); i != nullptr; i = i->getNext()) {
         if ((u32)i->getObject()->getID() == (u32)id) {

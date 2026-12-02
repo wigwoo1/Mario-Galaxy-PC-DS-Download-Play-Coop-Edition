@@ -1,13 +1,11 @@
-# Current status — November 5, 2026 audio scenario follow-up
+# Current status — December 2, 2026
 
-**Not playable. Native development is paused; publication leaves that goal status unchanged.**
+**Not playable. Native development is paused; publishing has not resumed it.**
 
-The original sound router now passes a real simultaneous coin/prologue test. Original music loading, dynamic/static sequence allocation and complete catalog initialization also have passing scoped component checks, including coordinated resource cleanup. See the [verification details and limits](verification/2026-11-04-router-music-catalog.md).
+Current source contains verified component recovery for music requests dropped during rapid stream replacement, with cancellation, preparation-lock, pause, queued-track and reset/resume checks. Final DLL-only integration passed with refreshed providers and recorded hashes. These are scoped audio/build results; actual current-game audio and opening-camera progression remain unverified pending the existing launcher security review.
 
-The latest completed incremental DLL-only checkpoint is 10,335,744 bytes, SHA-256 A41101EF706A0FB9F48025A038D6CA94E0573132CFF47C2599E2E974BDFF932E. It was inspected and rehashed by publication, not rebuilt or executed here. Newer AudSystem ownership/generator and construction-test source is unfinished: construction checks succeed, but shutdown still crashes. This DLL does not validate every current source edit.
+Historical native Star Festival imagery exists, but complete stage-frame fidelity, reliable player control, campaign completion, settings, HD textures/HUD and multiplayer remain unverified or future work.
 
-The last game run captured a partial Star Festival view before a camera-animation crash. No complete stage frame, reliable player control, campaign completion or full audio/visual fidelity is verified. Full-game retesting awaits legitimate review of a separate security-held launcher; see [artifact review](../native/ARTIFACT-REVIEW.json).
+**Packaged builds are unchanged.** The hash-verified October 27 diagnostic launcher/DLL pair and standalone probe remain available. New DLL-only checkpoints are not packaged without a matching verified launcher. The held launcher is excluded.
 
-**Packaged builds have not changed.** The hash-verified October 27 diagnostic launcher/DLL pair and standalone probe remain available. All eight ZIP members and its pair manifest were reverified. The packaged runtime retains its historical Mario drawing-buffer fault. New DLL-only checkpoints have no matching verified launcher package. No held launcher is published or executed.
-
-Read the [daily check](DAILY-STATUS.md) and [build manifest](../builds/manifest.json). Images, extracted assets, HD packs, saves, credentials, logs, dumps, downloaded compilers and caches remain excluded. Rough overall planning estimate: **3%**, not measured; verified playable completion: **0%**. Settings, HD textures/HUD and multiplayer remain future work.
+See [December 2 verification](verification/2026-12-02-pending-bgm.md), [daily check](DAILY-STATUS.md), [build manifest](../builds/manifest.json) and [audio roadmap](../native/AUDIO-DSP-ROADMAP.md). Rough overall progress is about **3%**, an unmeasured planning estimate; verified playable completion is **0%**.

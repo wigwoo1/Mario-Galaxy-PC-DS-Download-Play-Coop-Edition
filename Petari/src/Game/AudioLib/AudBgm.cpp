@@ -14,6 +14,8 @@
 #include <JSystem/JAudio2/JAISoundChild.hpp>
 #include <JSystem/JAudio2/JAISoundInfo.hpp>
 #include <JSystem/JAudio2/JASCriticalSection.hpp>
+#include <Native/PendingBgm.hpp>
+using Native::pendingStreamBgm;
 
 AudBgm::AudBgm() : mVolumeController() {
 }
@@ -32,11 +34,18 @@ AudSingleBgm::AudSingleBgm() : AudBgm(), mHandle(), mSoundID(-1) {
 }
 
 void AudSingleBgm::init() {
+    pendingStreamBgm().erase(this);
     mSoundID.setAnonymous();
     initTrackController();
 }
 
 void AudSingleBgm::movement() {
+    auto pending = pendingStreamBgm().find(this);
+    if (pending != pendingStreamBgm().end() && JAIStream::memPool_.getFreeMemCount() != 0) {
+        const auto request = pending->second;
+        start(request.id, request.lock);
+        pause(request.paused);
+    }
     updateTrackControl();
     if (!mHandle.isSoundAttached()) {
         resetAuxVolume();
@@ -49,6 +58,7 @@ void AudSingleBgm::movement() {
 }
 
 JAISoundHandle* AudSingleBgm::start(u32 soundID, bool lock) {
+    pendingStreamBgm().erase(this);
     JAISoundID id = soundID;
     mSoundID = soundID;
 
@@ -59,7 +69,12 @@ JAISoundHandle* AudSingleBgm::start(u32 soundID, bool lock) {
     resetAuxVolume();
 
     if (id.getSectionID() == 0x2) {  // STM
-        AudWrap::getSystem()->getStreamMgr().startSound(id, &mHandle, nullptr);
+        auto& manager = AudWrap::getSystem()->getStreamMgr();
+        if (!manager.startSound(id, &mHandle, nullptr) &&
+            manager.getStreamAramMgr() != nullptr && JAIStream::memPool_.getFreeMemCount() == 0 &&
+            manager.getStreamDataMgr() != nullptr && manager.getStreamDataMgr()->getStreamFileEntry(id) >= 0) {
+            pendingStreamBgm()[this] = {soundID, lock, &manager};
+        }
     } else {  // BGM or MBGM
         AudSoundInfo* info = AudWrap::getSoundInfo();
         AudWrap::getSystem()->getSeqMgr().startSound(id, &mHandle, nullptr);
@@ -83,6 +98,7 @@ JAISoundHandle* AudSingleBgm::start(u32 soundID, bool lock) {
 }
 
 void AudSingleBgm::stop(u32 time) {
+    pendingStreamBgm().erase(this);
     if (!mHandle.isSoundAttached()) {
         return;
     }
@@ -103,6 +119,8 @@ bool AudSingleBgm::isPreparedPlay() {
 }
 
 void AudSingleBgm::playAfterPrepared() {
+    auto pending = pendingStreamBgm().find(this);
+    if (pending != pendingStreamBgm().end()) pending->second.lock = false;
     if (mHandle.isSoundAttached()) {
         mHandle->unlockIfLocked();
     }

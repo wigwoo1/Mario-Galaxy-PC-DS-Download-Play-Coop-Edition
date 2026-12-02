@@ -435,6 +435,7 @@ void AudSystem::preProcessToReset() {
 }
 
 void AudSystem::resetAudio(u32 time, bool stopThreads) {
+    Native::cancelPendingBgmStarts(&mStreamMgr);
     mReseter.start(time * JASDriver::getSubFrames(), stopThreads);
     mStopThreads = stopThreads;
     mIsReset = true;
