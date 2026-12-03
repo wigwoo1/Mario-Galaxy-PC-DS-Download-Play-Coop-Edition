@@ -171,3 +171,6 @@ Final full DLL-only build63106 passed:10341376bytes, SHA256FB344C08723D46091F5C9
 
 ### Reset cancellation verified (2026-12-02)
 Test-only addition uses real resetAudio(0,false), waits original worker reset completion, resumes, proves pending locked BGM does not resurrect, then verifies fresh post-reset prologue PCM and clean retirement. Full fixture exit0. stopThreads=true/restart timing not covered. No production changes; final DLL FB344C08... remains current. Evidence build/aud-scenario-stage/RESULT.txt. Next actual-game test still awaits legitimate launcher review; avoid rerunning unchanged component suite.
+
+## 2026-12-03 quiet full DLL integration complete
+DLL-only build41272 passed with mute support and current pending-BGM fixes: SHA256F550E39BE907E192F4D6772D72D21FB637FB32498F7855410CE62732C0E7245B. Source baselines, current AI source uniqueness/mute switch and refreshed audio-provider receipts passed. The latest required stage retest is still blocked by unadjudicated held-launcher review. No new launcher/game run; partial historical Star Festival imagery remains distinct from verified complete frame or control. All future tests muted/minimized/hidden per AGENTS.md. Evidence: build/quiet-bgm-integration-temp/RESULT.txt.

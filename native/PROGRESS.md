@@ -1,6 +1,15 @@
 # Native port progress
 
-Updated 2026-11-04
+Updated 2026-12-03
+## 2026-12-03 — current audio recovery and quiet diagnostic DLL
+
+- Current source recovers valid music requests after temporary stream-pool exhaustion, preserving cancellation, preparation locks, pending pause and queued-next timing without expanding retail class layouts or pool capacity. Full audio fixture passed paced/rapid startup IDs, cancellation, lock/unlock, pause/unpause, queued-next, real reset/resume and resource cleanup.
+- Full DLL-only integration with quiet-test support passed, SHA256 F550E39BE907E192F4D6772D72D21FB637FB32498F7855410CE62732C0E7245B. No new launcher or game execution. See build/quiet-bgm-integration-temp/RESULT.txt and AUDIO-DSP-ROADMAP.md.
+- Historical later November 1 stream-pool-integration evidence supersedes the old null-constructor crash notes below: partial native Star Festival imagery exists, and the next runtime crash was opening camera-animation data. Camera repair component checks passed, but its game retest was interrupted by launcher quarantine. No complete frame or player control is verified.
+- Next required step is a muted/hidden saved-slot audio/camera/full-frame/control retest using an exact reviewed runtime pair. native/ARTIFACT-REVIEW.json remains unadjudicated. Do not restore/substitute a held launcher or change protection. Goal active; project not playable. About3% is an unmeasured planning estimate.
+
+Earlier sections below are historical; use the current checkpoint above.
+
 ## 2026-11-01 — flag retest reaches scene-ready, then prologue stream-audio constructor crashes
 
 - Slot1/Start/profile and placement passed; SCENE READY displays1652 selected1654, no FRAME COMPLETE. Prior flag GPU range exception absent. New final stack JAISound constructor -> JAIStream/newStream_ -> AudSingleBgm/AudBgmMgr -> startStageBGM -> PrologueDirector picture book -> movement/update. frameLoop update follows draw/endRender; no complete captured stage frame/flag visual fidelity/control claim.

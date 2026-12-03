@@ -21,7 +21,9 @@ $traces=@(@('galaxy-native-boot.log','boot.log'),@('galaxy-native-firstchance.lo
 if(!$ExistingProcessId){foreach($trace in $traces){$path=Join-Path $env:TEMP $trace[0];if(Test-Path -LiteralPath $path){Clear-Content -LiteralPath $path}}}
 $started=Get-Date
 $previousTmp=$env:TMP
+$previousMute=[Environment]::GetEnvironmentVariable('GALAXY_DIAGNOSTIC_MUTE')
 try{
+ $env:GALAXY_DIAGNOSTIC_MUTE='1'
  $env:TMP=$env:TEMP # GetTempPathW prioritizes TMP; keep child trace paths with this probe's TEMP.
  if($ExistingProcessId){
   $process=Get-Process -Id $ExistingProcessId
@@ -30,7 +32,7 @@ try{
  }else{
   $process=Start-Process -FilePath $launcher.FullName -ArgumentList '"D:\Desktop\Super Mario Galaxy (USA, Canada) (En,Fr,Es).wbfs"' -WorkingDirectory $runtime -WindowStyle Hidden -RedirectStandardError (Join-Path $evidence "$Prefix.stderr.log") -RedirectStandardOutput (Join-Path $evidence "$Prefix.stdout.log") -PassThru
  }
-}finally{$env:TMP=$previousTmp}
+}finally{$env:TMP=$previousTmp;[Environment]::SetEnvironmentVariable('GALAXY_DIAGNOSTIC_MUTE',$previousMute)}
 Write-Output "Started owned diagnostic PID=$($process.Id) launcher=$($launcher.Name)"
 $errorPath=Join-Path $env:TEMP 'galaxy-native-launcher-error.log'
 $caught=$false;$completedCapture=$false

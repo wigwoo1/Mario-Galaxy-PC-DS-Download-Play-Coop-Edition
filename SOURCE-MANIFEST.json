@@ -1,13 +1,18 @@
 {
   "schema": 1,
   "sourceRoot": "D:/Desktop/Games/Mario galaxy",
-  "publishedOn": "2026-12-02",
+  "publishedOn": "2026-12-03",
   "petariRevision": "0d9b80c569b954562c80206113e6936378c90c27",
   "files": [
     {
       "path": ".gitignore",
       "sha256": "df9ddc9479d5dc769d3554e7a0f0c86f08a673c33950f1a8474c499d0fcc9f71",
       "gitBlobSha": "d8186e720a42bd8c85ad93aae1f8212401015f04"
+    },
+    {
+      "path": "AGENTS.md",
+      "sha256": "a5f9e5b88c2b3623db7e121cf369673ab2c8d9e0a7cc3d5d3cf739f0717eadd9",
+      "gitBlobSha": "2231987bdb7c47271d76319e882ed838bf94610b"
     },
     {
       "path": "ARC-progress.txt",
@@ -23116,8 +23121,8 @@
     },
     {
       "path": "README.md",
-      "sha256": "f7859821f7f24a8e8f2c35782206e41101c698c7ebdba710654987a2ba99da12",
-      "gitBlobSha": "60301979363dee5a1a809c460e33deffb11a4683"
+      "sha256": "43a6902bcf8cf26054ece50fe50f29a4cc4cecb6ba1ce5dcda0c61270ee91f48",
+      "gitBlobSha": "02eceb7f2ab9051b8d314786620ccecaac551572"
     },
     {
       "path": "Run CSV checks.cmd",
@@ -23146,8 +23151,8 @@
     },
     {
       "path": "builds/manifest.json",
-      "sha256": "e0fedfe2587d50685c44c665f49aec9b24fde082592224e026049a4ba529cb60",
-      "gitBlobSha": "95c08eebaf051e328665b266e58d919d0bc3eb93"
+      "sha256": "e58cbd134e9e9600f8356bbdcc201f5de25f71b0e7c50fbf2554ec2ff5dcb435",
+      "gitBlobSha": "b64dc4e8c324f7b8a7c526650e69251390130ffd"
     },
     {
       "path": "builds/windows-x64-diagnostics.zip",
@@ -23156,13 +23161,13 @@
     },
     {
       "path": "docs/DAILY-STATUS.md",
-      "sha256": "58b24a37395bd91b6b488908af9b324dc31b9dea9c9c51a6cbaca9df0f313a87",
-      "gitBlobSha": "d90f1ff4f36520e1d91a76cacf6111b053b56497"
+      "sha256": "30251268d75e3858f91719420e19dbecddf2820cf152cd088ae844b9fadaf714",
+      "gitBlobSha": "b79bd85946a70776660451ced777629e6f6a2c61"
     },
     {
       "path": "docs/STATUS.md",
-      "sha256": "a672c1938bc26a8a133d8d517fd31ee9001933cf85ddd24e9c8338ae352526b0",
-      "gitBlobSha": "73d8d40b0ac94dd55b78421b9f5cec2605ee56be"
+      "sha256": "dedeaaf361c2c5a489df4474caf47bbb1f892bb48b4bba1e5f683b9041f08c3f",
+      "gitBlobSha": "30e60c22b937a99146f6fc5d6e950c0f43cc80f4"
     },
     {
       "path": "docs/verification/2026-10-16-bloom-factory.md",
@@ -23215,6 +23220,11 @@
       "gitBlobSha": "499d7a42c89518a47e91b534def49fbe049a0f89"
     },
     {
+      "path": "docs/verification/2026-12-03-quiet-tests.md",
+      "sha256": "f9be1d335ef42ec816eed8e6cbd75f99143573c19c5c39f471a66aa1fd2e9ea9",
+      "gitBlobSha": "229d81f1c3070d521b67db0cfec73446cea9cfb1"
+    },
+    {
       "path": "docs/verification/probe-self-test-2026-10-18.txt",
       "sha256": "f4ca77c3f44ff5b38d8d1a387c7801bfb2779dc57b3a498fa109cf6d4233559b",
       "gitBlobSha": "5f2b4c0f19fc63584cd2bb72f5beaa92fbac5282"
@@ -23231,8 +23241,8 @@
     },
     {
       "path": "native/AUDIO-DSP-ROADMAP.md",
-      "sha256": "762958b598e331fc4145732969090d3a749e8d10834905fc8c154e2654dca111",
-      "gitBlobSha": "616c4e3d8cf69de18b0b67280c0973c22c1be6a6"
+      "sha256": "39538b7a5e7cc91d10e813273fef2757cd47f74e28e47aba4ee225fa6a1b869a",
+      "gitBlobSha": "2154b637a8474682a3a39b597cd5c13dd2e72017"
     },
     {
       "path": "native/CMakeLists.txt",
@@ -23256,8 +23266,8 @@
     },
     {
       "path": "native/PROGRESS.md",
-      "sha256": "751501f1a5dcf70705e1fa454266bf074e741fa19ae9743d8ceb8f8388c5a524",
-      "gitBlobSha": "5907fb701d6ce1f09c84ff059da01edd2cbf89ac"
+      "sha256": "c259864c683c55ece7cedc84b77965b88cab1d63d9ca1b22701ad9f8f6780ed5",
+      "gitBlobSha": "60dc0f6709ae2eeacb3f178602d8ab6302b33f11"
     },
     {
       "path": "native/README.md",
@@ -26271,8 +26281,8 @@
     },
     {
       "path": "native/run-startup-probe.ps1",
-      "sha256": "386b83ad9e9c74b3dc076e7d4b9712d1e909dc509b934728a1c82b08d78d3752",
-      "gitBlobSha": "2c685fab0f1a9b88f7d9164f9d2ac5ebe1202ab5"
+      "sha256": "aac351fd3fe4d5ab4baaeef56cca0900c8516601727ceaaf4bc6955aa337f08e",
+      "gitBlobSha": "93bbbab309072c622e63dc72b25b59c614ea83d7"
     },
     {
       "path": "native/scan-retail-speaker.ps1",
@@ -31501,8 +31511,8 @@
     },
     {
       "path": "native/src/native_audio_ai.cpp",
-      "sha256": "67067359d45920ed4714ec3d406635db15b6db2cbb8332ad4bfe8eb964004263",
-      "gitBlobSha": "1d1bb3cbf6b323abe9c33d93c63a02d0bbe2092e"
+      "sha256": "7db04844b382b78f66a32eefb447fbd3d8861f583b8c807b5d954a2fbfc89026",
+      "gitBlobSha": "95190c1f97c6ea237ebce994c046e1bd19e1f148"
     },
     {
       "path": "native/src/native_audio_ai_no_device_test_backend.cpp",
@@ -33411,8 +33421,8 @@
     },
     {
       "path": "native/test-aud-scenario-stage.ps1",
-      "sha256": "3ce93d49a9eb7f5f2ab83862f9cb0c91e03ab0061453a3034be9ab9b0daeaa65",
-      "gitBlobSha": "ca2fadac30a30fcc29e10d72bbf57227f0aca848"
+      "sha256": "8c3ff584d4b96198e64e51b503867bfab961b709e46b49c32ff4342945c4c1b8",
+      "gitBlobSha": "3b664bd628af224138c6a6bca02bea90967326d5"
     },
     {
       "path": "native/test-aud-scene-stage.ps1",
@@ -35150,5 +35160,5 @@
       "gitBlobSha": "ba404027f21cd1fad13d3d18fee3fb3f1126d20a"
     }
   ],
-  "lastPublicationCheck": "2026-12-02T14:03:17Z"
+  "lastPublicationCheck": "2026-12-03T13:57:50Z"
 }

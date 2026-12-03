@@ -64,6 +64,8 @@ void reportWaveError(const char* operation, MMRESULT result) {
 
 void audioWorker() {
     AiDmaState& s = state();
+    char muteSetting[2]{};
+    const bool muteOutput = GetEnvironmentVariableA("GALAXY_DIAGNOSTIC_MUTE", muteSetting, sizeof(muteSetting)) == 1 && muteSetting[0] == '1';
     HANDLE event = CreateEventW(nullptr, FALSE, FALSE, nullptr);
     HWAVEOUT wave = nullptr;
     std::uint32_t sampleRate = kDefaultSampleRate;
@@ -144,6 +146,9 @@ void audioWorker() {
     auto submit = [&](Chunk& chunk, bool wait) {
         chunk.pcm = nextPcm(wait);
         if (!running()) return false;
+        // Silence only the worker-owned device copy. Original DMA/rendered
+        // samples and real device-completion timing remain available to tests.
+        if (muteOutput) std::fill(chunk.pcm.begin(), chunk.pcm.end(), 0);
         chunk.header = {};
         chunk.header.lpData = reinterpret_cast<LPSTR>(chunk.pcm.data());
         chunk.header.dwBufferLength = static_cast<DWORD>(chunk.pcm.size());

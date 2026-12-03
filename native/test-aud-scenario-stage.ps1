@@ -201,5 +201,12 @@ if($GameStreamManager){
 $env:ZIG_GLOBAL_CACHE_DIR=if($CacheDirectory){$CacheDirectory}else{Join-Path $p 'tools\zig-cache'};$exe=Join-Path $out 'aud-scenario-stage-tests.exe'
 & (Join-Path $p 'tools\zig-x86_64-windows-0.16.0\zig.exe') c++ -std=c++17 -g -O2 -fwrapv -UNDEBUG -Wno-c++11-narrowing -DTRUE=1 -DFALSE=0 -ffunction-sections -fdata-sections '-Wl,--gc-sections' '-Wl,--export-all-symbols' -target x86_64-windows-gnu "-I$n\include-runtime" "-I$n\build\camera-pointer-candidate\include" "-I$n\include" "-I$n\src" "-I$p\Petari\include" "-I$p\Petari\libs\JSystem\include" "-I$p\Petari\libs\RVL_SDK\include" "-I$p\Petari\libs\nw4r\include" -include revolution/types.h -include "$n\include\Native\HeapPlacement.hpp" @sources -lbcrypt -lwinmm -ldbghelp -o $exe *> (Join-Path $out 'build.txt')
 if($LASTEXITCODE){Get-Content -LiteralPath (Join-Path $out 'build.txt') -Tail 35;exit $LASTEXITCODE}
-& $exe 'D:\Desktop\Super Mario Galaxy (USA, Canada) (En,Fr,Es).wbfs' --preloaded *> (Join-Path $out 'run.txt')
-$code=$LASTEXITCODE;Get-Content -LiteralPath (Join-Path $out 'run.txt');exit $code
+$previousMute=[Environment]::GetEnvironmentVariable('GALAXY_DIAGNOSTIC_MUTE')
+try{
+ $env:GALAXY_DIAGNOSTIC_MUTE='1'
+ & $exe 'D:\Desktop\Super Mario Galaxy (USA, Canada) (En,Fr,Es).wbfs' --preloaded *> (Join-Path $out 'run.txt')
+ $code=$LASTEXITCODE
+}finally{
+ [Environment]::SetEnvironmentVariable('GALAXY_DIAGNOSTIC_MUTE',$previousMute)
+}
+Get-Content -LiteralPath (Join-Path $out 'run.txt');exit $code

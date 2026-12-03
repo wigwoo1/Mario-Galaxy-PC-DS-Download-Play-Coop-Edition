@@ -4,13 +4,13 @@ Experimental Windows x64 native port based on [SMGCommunity/Petari](https://gith
 
 ## Current state
 
-December 2 source includes pending stream-music recovery, with verified cancellation, lock/unlock, pause, queued-track and reset/resume component checks. The final DLL-only integration passed; no newer matching verified launcher package is available. Full-game audio and opening-camera retesting remain pending the existing launcher security review.
+December 3 source includes pending stream-music recovery and muted diagnostic output. Recorded component checks cover cancellation, lock/unlock, pause, queued-track behavior, reset/resume and resource cleanup. The full DLL-only build with quiet support passed; no newer matching verified launcher package is available.
 
-**Not playable.** Historical native Star Festival imagery exists, but a complete stage frame, reliable player control, campaign completion and full audio/visual fidelity remain unverified. Settings, HD textures/HUD, co-op and browser Download Play remain planned work.
+**Not playable.** Historical partial Star Festival imagery exists. A complete stage frame, reliable control, current-game audio/camera fidelity and campaign completion remain unverified. Settings, HD textures/HUD, co-op and browser Download Play remain planned work.
 
-Native development remains paused; publication did not resume it. Rough progress is about 3%, an unmeasured planning estimate; verified playable completion remains 0%.
+Native development is blocked pending the existing launcher security review; this publication did not change its status. Agent-launched tests must be muted and minimized/hidden. Rough progress is about 3%, an unmeasured planning estimate; verified playable completion remains 0%.
 
-See [current status](docs/STATUS.md), [verification and limits](docs/verification/2026-12-02-pending-bgm.md), [daily check](docs/DAILY-STATUS.md) and [audio roadmap](native/AUDIO-DSP-ROADMAP.md). Older native progress entries are historical.
+See [current status](docs/STATUS.md), [quiet-test verification](docs/verification/2026-12-03-quiet-tests.md), [music-recovery verification](docs/verification/2026-12-02-pending-bgm.md), [daily check](docs/DAILY-STATUS.md) and [native progress](native/PROGRESS.md).
 
 ## Download existing diagnostic builds
 
